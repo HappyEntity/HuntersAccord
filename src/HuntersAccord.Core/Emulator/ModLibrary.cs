@@ -58,14 +58,13 @@ public sealed unsafe class ModLibrary
     /// <paramref name="patches"/>: the keys of the patches the game starts with, in order (listed on the title screen).
     /// </summary>
     public void BuildModFiles(GameInstall game, IReadOnlyDictionary<string, IReadOnlyDictionary<string, string>> texts,
-        IEnumerable<string> patches, bool freeGameBells, bool keyPrompts, bool skipLogos) =>
+        IEnumerable<string> patches, bool keyPrompts, bool skipLogos) =>
         Check(Call(new ModLibraryRequest
         {
             Op = ModLibraryRequest.BuildModFiles,
             Game = game,
             Texts = texts.ToDictionary(t => t.Key, t => t.Value.ToDictionary(), StringComparer.OrdinalIgnoreCase),
             Patches = [.. patches],
-            FreeGameBells = freeGameBells,
             KeyPrompts = keyPrompts,
             SkipLogos = skipLogos,
         }));
@@ -115,7 +114,6 @@ public sealed class ModLibraryRequest
     public GameInstall? Game { get; set; }
     public Dictionary<string, Dictionary<string, string>>? Texts { get; set; }
     public List<string>? Patches { get; set; }
-    public bool FreeGameBells { get; set; }
     public bool KeyPrompts { get; set; } = true;
     public bool SkipLogos { get; set; } = true;
     public bool Enabled { get; set; }

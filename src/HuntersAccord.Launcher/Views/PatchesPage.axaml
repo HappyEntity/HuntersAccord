@@ -327,7 +327,8 @@
           </Grid>
 
           <!-- While the game runs the sections still switch (the list can be looked at); only the boxes are locked. -->
-          <ItemsControl ItemsSource="{Binding SelectedSection.Rows}">
+          <!-- The Hunters' Accord page's rows line up with its Rest and logos rows (the frame's padding on the left). -->
+          <ItemsControl ItemsSource="{Binding SelectedSection.Rows}" Margin="{Binding SelectedSection.RowsMargin, FallbackValue=0}">
             <ItemsControl.ItemsPanel>
               <ItemsPanelTemplate>
                 <StackPanel Spacing="10" />
@@ -344,6 +345,9 @@
                       </Border>
                       <Border Classes="tag" IsVisible="{Binding IsVSyncPatch}">
                         <TextBlock Text="{loc:Tr Patches.GamePatchTag}" />
+                      </Border>
+                      <Border Classes="tag" IsVisible="{Binding IsExperimental}">
+                        <TextBlock Text="{loc:Tr Patches.Experimental}" />
                       </Border>
                     </WrapPanel>
                     <TextBlock Classes="desc" Text="{Binding Help}" />

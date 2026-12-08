@@ -25,6 +25,7 @@ public static class PatchCatalog
         new("PatchSection.HuntersAccord",
         [
             new("fps60_ha", PatchSource.HuntersAccord, "60 FPS (Hunters' Accord)", "Patch.Fps60Ha"),
+            new("heap_guard", PatchSource.HuntersAccord, "Crash guard", "Patch.HeapGuard"),
         ]),
         new("PatchSection.Graphics",
         [

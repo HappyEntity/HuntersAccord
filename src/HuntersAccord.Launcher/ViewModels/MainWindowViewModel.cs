@@ -213,9 +213,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
             {
                 var texts = Localizer.Instance.AllTables();
                 var patches = Patches.Active().Select(p => p.Key).ToList();
-                var freeBells = Patches.DeveloperMode;
                 var gameSettings = GameSettings.Load(); // fe.gfx and the logo screens follow the Hunters' Accord section
-                await Task.Run(() => mod.BuildModFiles(game, texts, patches, freeBells, gameSettings.ShowKeyPrompts, gameSettings.SkipLogos));
+                await Task.Run(() => mod.BuildModFiles(game, texts, patches, gameSettings.ShowKeyPrompts, gameSettings.SkipLogos));
                 // The trophies' in-game notices in the launcher's language (drawn once per language, here on the UI thread).
                 TrophyToastRenderer.Ensure(Localizer.Instance.Language, game);
             }

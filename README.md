@@ -6,7 +6,7 @@ Hunters' Accord is a seamless co-op mod for Bloodborne (CUSA03173 v01.09) runnin
 The co-op mod itself (the library shadPS4 loads, in the `mod` folder of a release) is closed source and ships
 as a binary only.
 
-Version of this snapshot: 0.2.16.
+Version of this snapshot: 0.2.17.
 
 ## What you need
 

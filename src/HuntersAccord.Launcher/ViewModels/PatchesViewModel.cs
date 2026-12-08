@@ -31,10 +31,14 @@ public sealed partial class PatchOptionViewModel : ObservableObject
             pad => Localizer.Instance.Has("Pad." + pad) ? Localizer.Instance["Pad." + pad] : pad.ToUpperInvariant(), debugKeys)
             + (IsVSyncPatch ? " " + Localizer.Instance["Patches.NoVsyncEmulator"] : "");
 
-    public bool IsFeatured => Entry.Source == PatchSource.HuntersAccord;
+    /// <summary>The Hunters' Accord page's own card: its 60 FPS; its other patches are rows below the page's settings.</summary>
+    public bool IsFeatured => Entry.Key == "fps60_ha";
 
     /// <summary>"No VSync" changes the game; the emulator's own V-Sync (Settings → Display) is a different thing: tagged and pointed to.</summary>
     public bool IsVSyncPatch => Entry.Key == "no_vsync";
+
+    /// <summary>The crash guard: tagged as an experiment.</summary>
+    public bool IsExperimental => Entry.Key == "heap_guard";
 
     public bool CanToggle => IsAvailable && _owner.IsEditable;
 
@@ -71,6 +75,9 @@ public sealed partial class PatchSectionViewModel(PatchSection section, IReadOnl
     public bool DeveloperOnly => section.DeveloperOnly;
 
     public bool IsHuntersAccord { get; } = section.Patches.All(p => p.Source == PatchSource.HuntersAccord);
+
+    /// <summary>The rows' indent: on the Hunters' Accord page as its Rest and logos rows.</summary>
+    public Avalonia.Thickness RowsMargin => IsHuntersAccord ? new(15, 0, 0, 0) : default;
 
     public bool IsGraphics { get; } = section.TextKey == "PatchSection.Graphics";
 
