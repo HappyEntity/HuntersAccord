@@ -12,7 +12,7 @@
     <Authors>HappyEntity</Authors>
     <!-- A release: also bump CoopCompat.Number (src/HuntersAccord.Core/CoopCompat.cs) when this release's mod cannot play
          with the previous one's (peer messages, the directory's or lobbies' data, world sync both mods apply). -->
-    <Version>0.2.15</Version>
+    <Version>0.2.16</Version>
     <Copyright>Copyright (c) 2026 HappyEntity</Copyright>
 
     <!-- Every library must stay trimming/NativeAOT friendly: the mod core is shipped as a NativeAOT binary. -->

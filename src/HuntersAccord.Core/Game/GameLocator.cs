@@ -69,8 +69,9 @@ public static class GameLocator
             return null;
 
         var sfo = TryReadSfo(folder);
-        if (sfo is null || sfo.TitleId != Bloodborne.TitleId || sfo.IsPatch) return null;
+        if (sfo is null || sfo.TitleId != Bloodborne.TitleId) return null;
         if (!File.Exists(Path.Combine(folder, "eboot.bin"))) return null;
+        if (sfo.IsPatch && !IsWholeGame(folder)) return null;
 
         foreach (var suffix in UpdateSuffixes)
         {
@@ -80,6 +81,10 @@ public static class GameLocator
         }
         return new GameInstall(folder, sfo.AppVersion ?? "", null, null);
     }
+
+    /// <summary>The whole game's files, not an update's alone: the system modules and the base game's movies are there.</summary>
+    private static bool IsWholeGame(string folder) =>
+        Directory.Exists(Path.Combine(folder, "sce_module")) && Directory.Exists(Path.Combine(folder, "dvdroot_ps4", "movie"));
 
     /// <summary>Game folders registered in shadPS4's own config (<c>General.install_dirs</c>).</summary>
     public static IEnumerable<string> ReadShadPs4InstallDirs(string shadPs4UserDir)

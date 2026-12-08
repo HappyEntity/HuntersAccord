@@ -478,6 +478,8 @@
   "About.Disclaimer": "Bloodborne is a trademark of Sony Interactive Entertainment. Hunters' Accord is a fan project, not affiliated with or endorsed by Sony Interactive Entertainment or FromSoftware. The game is not included: Hunters' Accord works with your own copy.",
   "About.LicenseLine": "The launcher's source is open under the MIT License; the co-op mod in the mod folder is closed source (MOD-LICENSE.txt).",
   "About.Source": "Launcher source (github.com/HappyEntity/HuntersAccord)",
+  "About.Discord": "Discord",
+  "About.DiscordTip": "Help, bug reports and co-op partners: discord.gg/vJbEeHenU4 (opens in your browser)",
   "About.Thanks": "Thanks",
   "About.ThanksShadPs4": "The shadPS4 team — the emulator Hunters' Accord runs on.",
   "About.ThanksPatches": "Authors of the community patches: illusion, Kyo, Lance McDonald, stagvant, MadMaxLiS, Mob, johnnycoax, Dasaav, auser1337, Whitehawkx — and the GoldHEN and shadPS4 patch repositories.",

@@ -6,7 +6,7 @@ Hunters' Accord is a seamless co-op mod for Bloodborne (CUSA03173 v01.09) runnin
 The co-op mod itself (the library shadPS4 loads, in the `mod` folder of a release) is closed source and ships
 as a binary only.
 
-Version of this snapshot: 0.2.15.
+Version of this snapshot: 0.2.16.
 
 ## What you need
 
@@ -18,6 +18,14 @@ Version of this snapshot: 0.2.15.
   Co-op goes through Valve's relays by default; a direct connection is used when both players choose it in the game
   (System › Network › Connection Mode).
 
+## Help and bug reports
+
+- **Discord**: [discord.gg/vJbEeHenU4](https://discord.gg/vJbEeHenU4) — help, bug reports, finding a co-op partner, news.
+- **Bugs**: in the Discord's #bug-reports or in [Issues](https://github.com/HappyEntity/HuntersAccord/issues). Attach the
+  zip from the launcher's Settings › About › "Make a bug report" (logs, settings, system info; no saves or keys).
+  The logs contain your Steam name and your Windows user folder path: if you'd rather not post them publicly,
+  send the zip to HappyEntity on Discord by DM.
+
 ## Network use
 
 The launcher contacts the internet only for these, each listed here with when it happens:
@@ -27,7 +35,7 @@ The launcher contacts the internet only for these, each listed here with when it
 | shadPS4 release list and download | api.github.com, github.com (shadps4-emu/shadPS4) | only when you agree to the download dialog or press "Download / update" |
 | Community patch files (GoldHEN, shadPS4) | raw.githubusercontent.com (illusionyy/PS-Game-Patch, shadps4-emu/ps4_cheats) | only when you press Update on the Patches page |
 | New version check | api.github.com (`/repos/HappyEntity/HuntersAccord/releases/latest`): reads the latest release tag only | at most once a day; off in Settings › General › "Check for new versions" (then no request at all). Never downloads or installs anything |
-| Links you click (release page, shadPS4, patches, debug font) | your browser | when you click them |
+| Links you click (release page, Discord, shadPS4, patches, debug font) | your browser | when you click them |
 
 The launcher also serves a small co-op session directory on `localhost` (for two game instances on one PC) through
 the mod library; it does not listen on the network. The co-op mod, inside the game, uses Steam's networking

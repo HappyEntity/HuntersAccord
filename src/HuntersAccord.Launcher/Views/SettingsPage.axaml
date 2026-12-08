@@ -1024,7 +1024,12 @@
               <TextBlock Classes="section" Text="{loc:Tr About.Broken}" />
               <Rectangle Margin="12,0,0,0" />
             </Grid>
-            <Button Classes="bb" HorizontalAlignment="Left" Content="{loc:Tr Report.Button}" Command="{Binding MakeReportCommand}" />
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <Button Classes="bb" Content="{loc:Tr Report.Button}" Command="{Binding MakeReportCommand}" />
+              <!-- The community's Discord: help, bug reports (zips welcome), co-op partners. Opens in the browser. -->
+              <Button Classes="bb" Content="{loc:Tr About.Discord}" ToolTip.Tip="{loc:Tr About.DiscordTip}"
+                      Command="{Binding OpenUrlCommand}" CommandParameter="https://discord.gg/vJbEeHenU4" />
+            </StackPanel>
             <TextBlock Classes="small" Text="{loc:Tr Report.Tip}" />
             <StackPanel Spacing="8" IsVisible="{Binding HasReportStatus}">
               <Grid ColumnDefinitions="Auto,*">

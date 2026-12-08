@@ -477,6 +477,8 @@
   "About.Disclaimer": "Bloodborne — товарный знак Sony Interactive Entertainment. Hunters' Accord — фанатский проект, не связанный с Sony Interactive Entertainment и FromSoftware и не одобренный ими. Игра не входит в комплект: Hunters' Accord работает с вашей собственной копией.",
   "About.LicenseLine": "Исходный код лаунчера открыт под лицензией MIT; кооп-мод в папке mod — закрытый (MOD-LICENSE.txt).",
   "About.Source": "Исходный код лаунчера (github.com/HappyEntity/HuntersAccord)",
+  "About.Discord": "Discord",
+  "About.DiscordTip": "Помощь, отчёты об ошибках и напарники: discord.gg/vJbEeHenU4 (откроется в браузере)",
   "About.Thanks": "Благодарности",
   "About.ThanksShadPs4": "Команде shadPS4 — эмулятор, на котором работает Hunters' Accord.",
   "About.ThanksPatches": "Авторам патчей сообщества: illusion, Kyo, Lance McDonald, stagvant, MadMaxLiS, Mob, johnnycoax, Dasaav, auser1337, Whitehawkx — и репозиториям патчей GoldHEN и shadPS4.",
