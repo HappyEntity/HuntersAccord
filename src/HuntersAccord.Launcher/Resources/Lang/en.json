@@ -156,6 +156,8 @@
   "Patch.Fps60HaHelp": "Hunters' Accord's own 60 FPS: physics, camera, effects and the character keep real-time speed at any frame rate from 30 to 60.",
   "Patch.HeapGuard": "Crash guard",
   "Patch.HeapGuardHelp": "For crashes while an area loads (after a death, a join, the Dream, a Chalice Dungeon): the game goes on instead of crashing. Turn it on only if you get these crashes.",
+  "Patch.GpuWait": "Wait for the GPU",
+  "Patch.GpuWaitHelp": "Before the game frees a texture, it waits until the video card has finished its work. Loads may be a little slower.",
   "Patch.NoVsync": "No VSync",
   "Patch.NoVsyncHelp": "Turns vertical sync off (illusion).",
   "Patch.Performance": "Performance Patch",

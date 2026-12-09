@@ -336,7 +336,7 @@
             </ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="vm:PatchOptionViewModel">
-                <CheckBox IsChecked="{Binding IsOn}" IsEnabled="{Binding CanToggle}" Classes.locked="{Binding IsAvailable}">
+                <CheckBox IsChecked="{Binding IsOn}" IsEnabled="{Binding CanToggle}" Classes.locked="{Binding IsAvailable}" Margin="{Binding SubMargin}">
                   <StackPanel>
                     <WrapPanel Orientation="Horizontal">
                       <TextBlock Classes="label" Text="{Binding Name.Text}" />

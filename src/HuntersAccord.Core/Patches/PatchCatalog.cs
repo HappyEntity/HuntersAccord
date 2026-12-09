@@ -13,7 +13,8 @@ public enum PatchSource
     HuntersAccord,
 }
 
-public sealed record PatchEntry(string Key, PatchSource Source, string Name, string TextKey);
+/// <param name="Parent">A sub-option's patch: this one works only with that one on (the launcher shows it under it).</param>
+public sealed record PatchEntry(string Key, PatchSource Source, string Name, string TextKey, string? Parent = null);
 
 public sealed record PatchSection(string TextKey, IReadOnlyList<PatchEntry> Patches, bool DeveloperOnly = false);
 
@@ -26,6 +27,7 @@ public static class PatchCatalog
         [
             new("fps60_ha", PatchSource.HuntersAccord, "60 FPS (Hunters' Accord)", "Patch.Fps60Ha"),
             new("heap_guard", PatchSource.HuntersAccord, "Crash guard", "Patch.HeapGuard"),
+            new("gpu_wait", PatchSource.HuntersAccord, "Crash guard: wait for the GPU", "Patch.GpuWait", Parent: "heap_guard"),
         ]),
         new("PatchSection.Graphics",
         [

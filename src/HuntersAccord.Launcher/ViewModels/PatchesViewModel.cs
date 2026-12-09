@@ -37,10 +37,15 @@ public sealed partial class PatchOptionViewModel : ObservableObject
     /// <summary>"No VSync" changes the game; the emulator's own V-Sync (Settings → Display) is a different thing: tagged and pointed to.</summary>
     public bool IsVSyncPatch => Entry.Key == "no_vsync";
 
-    /// <summary>The crash guard: tagged as an experiment.</summary>
+    /// <summary>The crash guard: tagged as an experiment (its sub-option under it is part of it).</summary>
     public bool IsExperimental => Entry.Key == "heap_guard";
 
-    public bool CanToggle => IsAvailable && _owner.IsEditable;
+    /// <summary>A sub-option (the crash guard's GPU wait): indented under its patch, which must be on for it.</summary>
+    public bool IsSub => Entry.Parent is not null;
+
+    public Avalonia.Thickness SubMargin => IsSub ? new(28, 0, 0, 0) : default;
+
+    public bool CanToggle => IsAvailable && _owner.IsEditable && (Entry.Parent is not { } parent || _owner.IsPatchOn(parent));
 
     internal void NotifyEditable() => OnPropertyChanged(nameof(CanToggle));
 
@@ -337,7 +342,10 @@ public sealed partial class PatchesViewModel : ObservableObject
         }
         settings.Save();
         UpdateSummary();
+        foreach (var sub in All.Where(o => o.Entry.Parent == option.Entry.Key)) sub.NotifyEditable();
     }
+
+    internal bool IsPatchOn(string key) => All.FirstOrDefault(o => o.Entry.Key == key)?.IsOn == true;
 
     private void DropConflicts()
     {
