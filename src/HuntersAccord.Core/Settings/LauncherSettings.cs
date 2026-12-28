@@ -36,10 +36,14 @@ public sealed class LauncherSettings
 
     public bool HideEmulatorConsole { get; set; } = true;
 
+    public LauncherAction AfterGameStart { get; set; } = LauncherAction.KeepOpen;
+
     public DisplaySettings Display { get; set; } = new();
 
     public GamepadSettings Gamepad { get; set; } = new();
 }
+
+public enum LauncherAction { KeepOpen, MinimizeToTray, Close }
 
 public enum CoopNetwork
 {

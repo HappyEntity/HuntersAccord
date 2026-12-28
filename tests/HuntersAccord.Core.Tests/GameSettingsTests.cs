@@ -8,6 +8,41 @@ namespace HuntersAccord.Core.Tests;
 public sealed class GameSettingsTests
 {
     [Fact]
+    public void Old_profiles_protect_hunters_and_the_hosts_last_oath_survives_restart()
+    {
+        var json = GameSettingsJsonContext.Default.GameSettings;
+        var settings = JsonSerializer.Deserialize("{}", json)!;
+        Assert.False(settings.FriendlyFire);
+        foreach (var enabled in new[] { true, false })
+        {
+            settings.FriendlyFire = enabled;
+            settings = JsonSerializer.Deserialize(JsonSerializer.Serialize(settings, json), json)!;
+            Assert.Equal(enabled, settings.FriendlyFire);
+        }
+    }
+
+    [Fact]
+    public void New_and_older_profiles_without_a_host_limit_default_to_four()
+    {
+        Assert.Equal(4, new GameSettings().HostPlayerLimit);
+        Assert.Equal(4, JsonSerializer.Deserialize("{}", GameSettingsJsonContext.Default.GameSettings)!.HostPlayerLimit);
+    }
+
+    [Theory]
+    [InlineData(1, 4)]
+    [InlineData(2, 2)]
+    [InlineData(3, 3)]
+    [InlineData(4, 4)]
+    [InlineData(5, 5)]
+    [InlineData(6, 4)]
+    public void Host_limit_preserves_valid_choices_and_rejects_out_of_range_values(int players, int expected)
+    {
+        var json = GameSettingsJsonContext.Default.GameSettings;
+        var saved = JsonSerializer.Serialize(new GameSettings { HostPlayerLimit = players }, json);
+        Assert.Equal(expected, JsonSerializer.Deserialize(saved, json)!.HostPlayerLimit);
+    }
+
+    [Fact]
     public void Actions_left_at_the_earlier_defaults_move_to_the_ds3_layout_changed_ones_stay()
     {
         // Bindings saved by an older version (every binding written out, attack changed): unchanged actions take today's defaults.

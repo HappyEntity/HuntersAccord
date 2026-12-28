@@ -1,0 +1,88 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:HuntersAccord.Launcher.ViewModels"
+             xmlns:loc="using:HuntersAccord.Launcher.Localization"
+             xmlns:diag="using:HuntersAccord.Core.Diagnostics"
+             x:Class="HuntersAccord.Launcher.Views.LogsPage"
+             x:DataType="vm:LogsViewModel">
+  <UserControl.Styles>
+    <Style Selector="ComboBox">
+      <Setter Property="MinWidth" Value="0" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+    </Style>
+    <Style Selector="ListBoxItem">
+      <Setter Property="Padding" Value="10,2" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    </Style>
+    <Style Selector="TextBlock.entry">
+      <Setter Property="FontFamily" Value="{StaticResource FontMono}" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="LineHeight" Value="17" />
+      <Setter Property="Foreground" Value="{StaticResource Ash300Brush}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="TextBlock.entry.warning">
+      <Setter Property="Foreground" Value="{StaticResource WarnBrush}" />
+    </Style>
+    <Style Selector="TextBlock.entry.error">
+      <Setter Property="Foreground" Value="{StaticResource ErrorBrush}" />
+    </Style>
+  </UserControl.Styles>
+  <Grid Margin="28,14,28,20" RowDefinitions="Auto,*,Auto" RowSpacing="12">
+    <Grid ColumnDefinitions="164,Auto,164,*" ColumnSpacing="10">
+      <ComboBox SelectedIndex="{Binding SourceIndex, Mode=TwoWay}" AutomationProperties.Name="{loc:Tr Logs.Source}">
+        <ComboBoxItem Content="Hunters' Accord" />
+        <ComboBoxItem Content="shadPS4" />
+      </ComboBox>
+      <ComboBox Grid.Column="1" Width="110" IsVisible="{Binding HasSecondPlayer}" SelectedIndex="{Binding PlayerIndex, Mode=TwoWay}">
+        <ComboBoxItem Content="{loc:Tr Logs.Player1}" />
+        <ComboBoxItem Content="{loc:Tr Logs.Player2}" />
+      </ComboBox>
+      <ComboBox Grid.Column="2" SelectedIndex="{Binding LevelIndex, Mode=TwoWay}" AutomationProperties.Name="{loc:Tr Logs.Level}">
+        <ComboBoxItem Content="{loc:Tr Logs.All}" />
+        <ComboBoxItem Content="{loc:Tr Logs.Errors}" />
+        <ComboBoxItem Content="{loc:Tr Logs.Warnings}" />
+        <ComboBoxItem Content="{loc:Tr Logs.Info}" />
+      </ComboBox>
+      <TextBox Grid.Column="3" PlaceholderText="{loc:Tr Logs.Search}" Text="{Binding Search, Mode=TwoWay}"
+               AutomationProperties.Name="{loc:Tr Logs.Search}" CornerRadius="0" />
+    </Grid>
+
+    <Border Grid.Row="1" BorderThickness="1" BorderBrush="{StaticResource LineFaintBrush}" Background="#E609080C">
+      <Grid RowDefinitions="Auto,*">
+        <Border Background="#D81E191B" BorderThickness="0,0,0,1" BorderBrush="{StaticResource LineFaintBrush}" Padding="12,6">
+          <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="16">
+            <TextBlock Classes="mono" Text="{Binding FileName}" Foreground="{StaticResource Gold300Brush}" VerticalAlignment="Center" />
+            <TextBlock Grid.Column="1" Text="{loc:Tr Logs.Crashed}" IsVisible="{Binding Crashed}"
+                       Foreground="{StaticResource ErrorBrush}" VerticalAlignment="Center" />
+            <TextBlock Grid.Column="2" Text="{Binding Count.Text}" Foreground="{StaticResource Ash300Brush}" VerticalAlignment="Center" />
+          </Grid>
+        </Border>
+        <ListBox Grid.Row="1" Name="Entries" ItemsSource="{Binding Rows}" SelectionMode="Multiple"
+                 Margin="0,4" Background="Transparent" BorderThickness="0" Padding="0"
+                 ScrollViewer.HorizontalScrollBarVisibility="Disabled" KeyDown="OnListKeyDown">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="diag:LogLine">
+              <TextBlock Classes="entry" Classes.warning="{Binding IsWarning}" Classes.error="{Binding IsError}" Text="{Binding Text}" />
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+        <TextBlock Grid.Row="1" Text="{Binding Empty.Text}" IsVisible="{Binding !HasRows}" IsHitTestVisible="False"
+                   HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap" Margin="20"
+                   Foreground="{StaticResource Ash300Brush}" />
+      </Grid>
+    </Border>
+
+    <Grid Grid.Row="2" ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="12">
+      <CheckBox IsChecked="{Binding AutoScroll, Mode=TwoWay}">
+        <TextBlock Classes="label" Text="{loc:Tr Logs.Follow}" />
+      </CheckBox>
+      <TextBlock Name="Feedback" Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Right"
+                 Foreground="{StaticResource Gold300Brush}" />
+      <Button Grid.Column="2" Classes="bb sm" Content="{loc:Tr Logs.Copy}" Click="OnCopy"
+              IsEnabled="{Binding HasRows}" ToolTip.Tip="{loc:Tr Logs.CopyHint}" VerticalAlignment="Center" />
+      <Button Grid.Column="3" Classes="bb sm" Content="{loc:Tr Logs.Folder}" Command="{Binding OpenFolderCommand}" VerticalAlignment="Center" />
+    </Grid>
+  </Grid>
+</UserControl>

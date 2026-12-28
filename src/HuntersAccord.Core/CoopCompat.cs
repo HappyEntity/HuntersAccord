@@ -1,3 +1,5 @@
+using System.Reflection;
+
 namespace HuntersAccord.Core;
 
 /// <summary>
@@ -18,15 +20,20 @@ public static class CoopCompat
     /// change only one player's game sees (the launcher, menus, texts, a fix inside one game). Numbers only grow: the
     /// higher one is the newer mod.
     /// </summary>
-    public const int Number = 12;
+    public const int Number = 18;
+
+    /// <summary>Bloodborne 1.09's session capacity, including the host.</summary>
+    public const int MaxPlayers = 5;
+
+    /// <summary>Both games must load the Dream with the same layout of character slots.</summary>
+    public static bool MirrorMatches(bool mine, bool? theirs) => theirs == mine;
 
     /// <summary>The number of a peer that told none: a mod from before the number existed (older than any).</summary>
     public const int Unknown = 0;
 
-    /// <summary>This build's version (Directory.Build.props), as "0.2.0": told with the number, for the banners.</summary>
-    public static string ModVersion { get; } = typeof(CoopCompat).Assembly.GetName().Version is { } v
-        ? $"{v.Major}.{v.Minor}.{Math.Max(v.Build, 0)}"
-        : "0";
+    /// <summary>Keep the prerelease suffix for the title and peer banners, omitting the SDK's build metadata.</summary>
+    public static string ModVersion { get; } = typeof(CoopCompat).Assembly
+        .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+')[0] ?? "0";
 
     /// <summary>Whether a player of number <paramref name="theirs"/> plays with this one's <paramref name="mine"/>.</summary>
     public static bool Compatible(int mine, int theirs) => mine == theirs && theirs != Unknown;

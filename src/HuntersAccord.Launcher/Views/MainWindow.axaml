@@ -95,6 +95,7 @@
         <TabStripItem Content="{loc:Tr Home.Patches}" />
         <TabStripItem Content="{loc:Tr Tab.Trophies}" />
         <TabStripItem Content="{loc:Tr Home.Settings}" />
+        <TabStripItem Content="{loc:Tr Tab.Logs}" IsVisible="{Binding Logs.Available}" />
       </TabStrip>
       <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,11,11,0">
         <Button Theme="{StaticResource ChromeButton}" Click="OnMinimize" ToolTip.Placement="BottomEdgeAlignedRight">
@@ -117,6 +118,7 @@
         <views:PatchesPage Name="PatchesView" DataContext="{Binding Patches}" IsVisible="False" />
         <views:TrophiesPage Name="TrophiesView" DataContext="{Binding Trophies}" IsVisible="False" />
         <views:SettingsPage Name="SettingsView" IsVisible="False" />
+        <views:LogsPage Name="LogsView" DataContext="{Binding Logs}" IsVisible="False" />
       </Panel>
     </Grid>
 

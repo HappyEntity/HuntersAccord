@@ -100,6 +100,13 @@ public readonly record struct ScreenResolution(int Width, int Height)
     /// <summary>shadPS4's extra direct memory (<c>General.extra_dmem_in_mbytes</c>) for this size: the heap grows inside the game's direct memory, which the stock arenas already take nearly whole.</summary>
     public int ExtraDirectMemoryMiB => ExtraGraphicsMemoryMiB;
 
+    /// <summary>Bounds of the flexible memory pool in MiB on shadPS4 0.22.</summary>
+    /// <remarks>The 1.09 executable starts with 4736 MiB of direct memory. Expansion must skip [5248, 8192) MiB
+    /// and allow for fragmentation between the two sets of unsplittable arenas.</remarks>
+    public const int FlexibleStartMiB = 5248, FlexibleEndMiB = 8192;
+    public bool NeedsSplitDirectMemory => ExtraDirectMemoryMiB > FlexibleStartMiB - 4736;
+    public int SplitExtraDirectMemoryMiB => ExtraDirectMemoryMiB + (FlexibleEndMiB - FlexibleStartMiB) + 256;
+
 
     public double WideFactor => Math.Max(1, Aspect / StageAspect);
 

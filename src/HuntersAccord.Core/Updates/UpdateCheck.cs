@@ -49,17 +49,24 @@ public static class UpdateCheck
         return client;
     }
 
+    /// <summary>Checks whether the latest stable release is newer than the running build.
+    /// A final release supersedes any prerelease with the same version number.</summary>
     public static bool IsNewer(string tag, string current) =>
-        Parse(tag) is { } latest && Parse(current) is { } running && latest > running;
+        Parse(tag) is { } latest && Parse(current) is { } running &&
+        (latest.Number > running.Number ||
+         (latest.Number == running.Number && running.IsPrerelease && !latest.IsPrerelease));
 
     private static string Normalize(string tag) => tag.Trim().TrimStart('v', 'V');
 
-    private static Version? Parse(string text)
+    private static (Version Number, bool IsPrerelease)? Parse(string text)
     {
-        var core = Normalize(text).Split('+', '-')[0];
+        var version = Normalize(text).Split('+', 2)[0];
+        var dash = version.IndexOf('-');
+        if (dash == version.Length - 1) return null;
+        var core = dash < 0 ? version : version[..dash];
         if (!Version.TryParse(core.Contains('.') ? core : core + ".0", out var v)) return null;
         // 0.1 and 0.1.0 are the same version.
-        return new Version(v.Major, v.Minor, Math.Max(v.Build, 0), Math.Max(v.Revision, 0));
+        return (new Version(v.Major, v.Minor, Math.Max(v.Build, 0), Math.Max(v.Revision, 0)), dash >= 0);
     }
 
     private static async Task<(string Tag, string? PageUrl)?> LatestAsync(HttpClient http, CancellationToken cancel)

@@ -1,8 +1,12 @@
 namespace HuntersAccord.Core.Settings;
 
-/// <summary>The gamepad as set up in the launcher, written to shadPS4's input config at every start.</summary>
+public enum GamepadInputMode { Automatic, HidApi, XInput, GameInput }
+
+/// <summary>Gamepad settings applied when starting shadPS4.</summary>
 public sealed class GamepadSettings
 {
+    public GamepadInputMode InputMode { get; set; } = GamepadInputMode.Automatic;
+
     /// <summary>PS4 buttons the player moved: output ("r1") to the gamepad button that gives it ("cross"), or <see cref="Unassigned"/>.</summary>
     public Dictionary<string, string> Buttons { get; set; } = [];
 

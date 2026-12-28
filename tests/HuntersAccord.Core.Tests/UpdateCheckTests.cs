@@ -22,7 +22,37 @@ public sealed class UpdateCheckTests : IDisposable
     [InlineData("v0.1.3", "0.1.4", false)]
     [InlineData("nightly", "0.1.4", false)]
     [InlineData("v1.0.0-beta", "0.9.0", true)]
+    [InlineData("v0.3.0", "0.3.0-rc-1", true)]
+    [InlineData("v0.3.0", "0.3.0-rc.1+abc123", true)]
+    [InlineData("v0.3.0", "0.3.0-beta.1", true)]
+    [InlineData("v0.3.0-rc-1", "0.3.0", false)]
+    [InlineData("v0.3.0-rc-1", "0.3.0-rc-1", false)]
+    [InlineData("v0.2.18", "0.3.0-rc-1", false)]
+    [InlineData("v0.3.1", "0.3.0-rc-1", true)]
+    [InlineData("v0.3.0", "0.3.0+build-1", false)]
+    [InlineData("v0.3.0", "0.3.0-", false)]
     public void IsNewer(string tag, string current, bool newer) => Assert.Equal(newer, UpdateCheck.IsNewer(tag, current));
+
+    [Fact]
+    public async Task Release_candidate_gets_the_final_release_notice_even_from_cache()
+    {
+        var handler = new Answer(HttpStatusCode.OK,
+            """{"tag_name":"v0.3.0","html_url":"https://github.com/HappyEntity/HuntersAccord/releases/tag/v0.3.0","draft":false,"prerelease":false}""");
+        using var http = new HttpClient(handler);
+        var expected = new NewVersion("0.3.0", "https://github.com/HappyEntity/HuntersAccord/releases/tag/v0.3.0");
+        Assert.Equal(expected, await UpdateCheck.CheckAsync(http, "0.3.0-rc-1", State, cancel: Ct));
+        Assert.Equal(expected, await UpdateCheck.CheckAsync(http, "0.3.0-rc.1", State, cancel: Ct));
+        Assert.Null(await UpdateCheck.CheckAsync(http, "0.3.0", State, cancel: Ct));
+        Assert.Equal(1, handler.Requests);
+    }
+
+    [Fact]
+    public async Task Stable_build_does_not_advertise_a_prerelease()
+    {
+        using var http = new HttpClient(new Answer(HttpStatusCode.OK,
+            """{"tag_name":"v0.3.0-rc-1","draft":false,"prerelease":true}"""));
+        Assert.Null(await UpdateCheck.CheckAsync(http, "0.2.18", State, cancel: Ct));
+    }
 
     [Fact]
     public async Task AsksAtMostOnceADay()

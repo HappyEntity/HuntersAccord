@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using HuntersAccord.Core.Game;
+using HuntersAccord.Core.Settings;
 
 namespace HuntersAccord.Core.Emulator;
 
@@ -19,8 +20,10 @@ public static class GameLauncher
     /// <param name="hideConsole">Start shadPS4 without its console window (a console program: none is created).</param>
     /// <param name="steam">Co-op over Steam (the mod's Steam transport); null: players on this PC only.</param>
     /// <param name="resolution">The game's render size (<see cref="ScreenResolution"/>); null: the game's own.</param>
+    /// <param name="inputMode">SDL joystick driver selection for this process only.</param>
     public static ProcessStartInfo CreateStartInfo(string emulatorExe, GameInstall game, EmulatorProfile profile, string? modLayerDir, int player = 1,
-        bool hideConsole = false, SteamLaunch? steam = null, ScreenResolution? resolution = null)
+        bool hideConsole = false, SteamLaunch? steam = null, ScreenResolution? resolution = null,
+        GamepadInputMode inputMode = GamepadInputMode.Automatic)
     {
         if (!File.Exists(emulatorExe)) throw new FileNotFoundException("shadPS4 executable not found.", emulatorExe);
         if (!File.Exists(game.EbootPath)) throw new FileNotFoundException("eboot.bin not found.", game.EbootPath);
@@ -37,6 +40,7 @@ public static class GameLauncher
             UseShellExecute = false,
             CreateNoWindow = hideConsole,
         };
+        ApplyInputMode(psi, inputMode);
         // Only config.json counts: a per-game file (custom_configs/<TITLE_ID>.json, e.g. made with another shadPS4
         // launcher) would quietly override the settings the launcher writes.
         psi.ArgumentList.Add("--config-global");
@@ -48,6 +52,14 @@ public static class GameLauncher
         {
             profile.KeepShadNetOff();
             profile.KeepTrophyPopupOff();
+            var version = ShadPs4Downloader.InstalledVersion(emulatorExe);
+            var directIme = version >= new Version(0, 22);
+            if (directIme) profile.SetConfigValue("Input", "ime_direct_input", true);
+            psi.Environment[ModContract.DirectImeVariable] = directIme ? "1" : "0";
+            var render = resolution is { IsSupported: true } requested ? requested : ScreenResolution.Stock;
+            var split = version is { Major: 0, Minor: 22 } && render.NeedsSplitDirectMemory;
+            profile.SetExtraDirectMemory(split ? render.SplitExtraDirectMemoryMiB : render.ExtraDirectMemoryMiB);
+            psi.Environment[ModContract.SplitDirectMemoryVariable] = split ? "1" : "0";
             // The Vulkan loader loads the Hunters' Accord layer into shadPS4: no DLL injection needed, same on every OS.
             psi.Environment["VK_ADD_LAYER_PATH"] = modLayerDir;
             psi.Environment["VK_INSTANCE_LAYERS"] = LayerName;        // older loaders
@@ -66,6 +78,21 @@ public static class GameLauncher
             }
         }
         return psi;
+    }
+
+    private static void ApplyInputMode(ProcessStartInfo psi, GamepadInputMode mode)
+    {
+        // Leave inherited SDL hints untouched in automatic mode and on unsupported platforms.
+        if (!OperatingSystem.IsWindows() || mode is not (GamepadInputMode.HidApi or GamepadInputMode.XInput or GamepadInputMode.GameInput))
+            return;
+
+        var env = psi.Environment;
+        env["SDL_JOYSTICK_HIDAPI"] = mode == GamepadInputMode.HidApi ? "1" : "0";
+        env["SDL_XINPUT_ENABLED"] = mode == GamepadInputMode.XInput ? "1" : "0";
+        env["SDL_JOYSTICK_GAMEINPUT"] = mode == GamepadInputMode.GameInput ? "1" : "0";
+        env["SDL_JOYSTICK_DIRECTINPUT"] = "0";
+        env["SDL_JOYSTICK_RAWINPUT"] = "0";
+        env["SDL_JOYSTICK_WGI"] = "0";
     }
 }
 

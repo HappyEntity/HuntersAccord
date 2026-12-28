@@ -13,6 +13,7 @@ using CommunityToolkit.Mvvm.Input;
 namespace HuntersAccord.Launcher.ViewModels;
 
 public sealed record ChannelOption(EmulatorChannel Value, LocText Label);
+public sealed record LauncherActionOption(LauncherAction Value, LocText Label);
 
 /// <summary>Game (PS4 system) language choice; <see cref="Id"/> null = follow the launcher language.</summary>
 public sealed record GameLanguageOption(int? Id, LocText Label);
@@ -25,7 +26,6 @@ public sealed partial class MainWindowViewModel : ObservableObject
     public MainWindowViewModel(LauncherSettings settings, IStorageService storage)
     {
         _settings = settings;
-        ModLibrary.Find()?.StartSessionDirectory(); // co-op sessions of the game instances started from here
         Steam = new SteamViewModel(settings, storage) { ShowDeveloperTools = Patches.DeveloperMode };
         Patches.PropertyChanged += (_, e) =>
         {
@@ -41,6 +41,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         SelectedLanguage = Languages.FirstOrDefault(l => l.Code == Localizer.Instance.Language) ?? Languages[0];
         SelectedChannel = Channels.First(c => c.Value == settings.EmulatorChannel);
         SelectedGameLanguage = GameLanguages.FirstOrDefault(l => l.Id == settings.GameLanguage) ?? GameLanguages[0];
+        SelectedLauncherAction = LauncherActions.FirstOrDefault(a => a.Value == settings.AfterGameStart) ?? LauncherActions[0];
 
         // The trophies' words: the game's own (trophy key, game copy, game language) or ours; when they change, the list
         // and the in-game notices follow.
@@ -95,6 +96,42 @@ public sealed partial class MainWindowViewModel : ObservableObject
     /// <summary>Troubleshooting: start plain shadPS4 (no Hunters' Accord layer, no IPC) with the same profile. Not saved.</summary>
     [ObservableProperty] public partial bool LaunchWithoutMod { get; set; }
 
+    public IReadOnlyList<LauncherActionOption> LauncherActions { get; } =
+    [
+        new(LauncherAction.KeepOpen, new LocText("Settings.KeepOpen")),
+        new(LauncherAction.MinimizeToTray, new LocText("Settings.MinimizeToTray")),
+        new(LauncherAction.Close, new LocText("Settings.CloseLauncher")),
+    ];
+
+    [ObservableProperty] public partial LauncherActionOption SelectedLauncherAction { get; set; }
+
+    partial void OnSelectedLauncherActionChanged(LauncherActionOption value)
+    {
+        if (_settings.AfterGameStart == value.Value) return;
+        _settings.AfterGameStart = value.Value;
+        SettingsStore.Save(_settings);
+    }
+
+    public event Action<LauncherAction>? GameStarted;
+    public event Action? GamesExited;
+    private int _windowsReady;
+
+    public IReadOnlyList<int> PartySizes { get; } = [2, 3, 4, 5];
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsFivePlayerRoom))]
+    public partial int HostPlayerLimit { get; set; } = GameSettings.Load().HostPlayerLimit;
+
+    public bool IsFivePlayerRoom => HostPlayerLimit == 5;
+
+    partial void OnHostPlayerLimitChanged(int value)
+    {
+        var settings = GameSettings.Load();
+        if (settings.HostPlayerLimit == value) return;
+        settings.HostPlayerLimit = value;
+        settings.Save();
+    }
+
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(PlayCommand), nameof(PlayTwoPlayersCommand))]
     public partial bool IsGameRunning { get; set; }
@@ -102,12 +139,22 @@ public sealed partial class MainWindowViewModel : ObservableObject
     partial void OnIsGameRunningChanged(bool value)
     {
         Patches.IsEditable = !value;
+        if (!value) HostPlayerLimit = GameSettings.Load().HostPlayerLimit;
         Display.IsGameRunning = value;
         Controls.IsGameRunning = value;
         UpdateHome();
+        _windowsReady = 0;
+        if (value) Logs.Reset();
+        else
+        {
+            Logs.Finish(HasPlayError);
+            GamesExited?.Invoke();
+        }
     }
 
     public DisplayViewModel Display { get; }
+
+    public LogsViewModel Logs { get; } = new();
 
     public ControlsViewModel Controls { get; }
 
@@ -166,10 +213,59 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     private bool CanPlay() => !IsGameRunning && !IsBusy && !Game.IsInstalling && Game.IsReady;
 
+    /// <summary>Resumes monitoring games when the launcher reopens, keeping the window visible regardless of the launch action.
+    /// Returns true if a game is already running or was found.</summary>
+    private bool AttachToRunningGames()
+    {
+        if (IsGameRunning) return true;
+        var games = EmulatorSession.FindRunning();
+        if (games.Count == 0) return false;
+        IsGameRunning = true;
+        IsSecondPlayerRunning = games.Count > 1;
+        _ = WaitForGamesAsync(games);
+        return true;
+    }
+
+    private async Task WaitForGamesAsync(List<System.Diagnostics.Process> games)
+    {
+        try
+        {
+            await Task.WhenAll(games.Select(WatchAsync));
+        }
+        finally
+        {
+            foreach (var game in games) game.Dispose();
+            IsSecondPlayerRunning = false;
+            IsGameRunning = false;
+        }
+
+        async Task WatchAsync(System.Diagnostics.Process game)
+        {
+            try
+            {
+                var (player, withMod) = EmulatorSession.ReadLaunchInfo(game);
+                Logs.Start(player, game.Id, withMod);
+                await game.WaitForExitAsync();
+                CheckExit(game.ExitCode, EmulatorProfile.ForPlayer(player));
+            }
+            catch (InvalidOperationException) when (game.HasExited)
+            {
+                // Exited before the launcher could obtain a handle for its exit code.
+            }
+        }
+    }
+
+    private void CheckExit(int code, EmulatorProfile profile)
+    {
+        if (code == 0) return;
+        PlayStatus.Set("Play.Crashed", $"0x{code:X8}", profile.LogFile);
+        HasPlayError = true;
+    }
+
     [RelayCommand(CanExecute = nameof(CanPlay))]
     private async Task PlayAsync()
     {
-        if (Game.SelectedInstall?.Install is not { } game) return;
+        if (Game.SelectedInstall?.Install is not { } game || AttachToRunningGames()) return;
         HasPlayError = false;
         // Without shadPS4 the player is asked first (what, from where, how big); only on Download is it downloaded.
         if (EmulatorPath is null && !await DownloadWithConsentAsync()) return;
@@ -224,7 +320,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             using var session = EmulatorSession.Start(emulator, game, profile, modLayer, player, _settings.HideEmulatorConsole,
                 _settings.Display.HotkeysOff, steam, _settings.Gamepad, _settings.Display.Resolution);
             var process = session.Process;
-            if (half is { } side) _ = Task.Run(() => GameWindows.PlaceHalf(process, side, _settings.Display.Resolution.Aspect));
+            Logs.Start(player, process.Id, modLayer is not null);
             // The shader cache was deleted before this start: the first minutes stutter while it is built again.
             if (profile.LastShaderCacheReset is var reset and not ShaderCacheReset.None)
             {
@@ -240,12 +336,18 @@ public sealed partial class MainWindowViewModel : ObservableObject
             // The render size goes in at the game's very start; on a slow start the mod can come too late for it.
             if (modLayer is not null && !_settings.Display.Resolution.IsStock) _ = WatchResolutionAsync(process, player, startedAt);
 
-            await process.WaitForExitAsync();
-            if (process.ExitCode != 0)
+            // Do not close on a failed launch or before both windows have been placed.
+            if (half is not null || _settings.AfterGameStart != LauncherAction.KeepOpen)
             {
-                PlayStatus.Set("Play.Crashed", $"0x{process.ExitCode:X8}", profile.LogFile);
-                HasPlayError = true;
+                var opened = await Task.Run(() => GameWindows.WaitForWindow(process, half, _settings.Display.Resolution.Aspect));
+                if (opened && !process.HasExited && !HasPlayError)
+                {
+                    _windowsReady++;
+                    if (_windowsReady == (half is null ? 1 : 2)) GameStarted?.Invoke(_settings.AfterGameStart);
+                }
             }
+            await process.WaitForExitAsync();
+            CheckExit(process.ExitCode, profile);
         }
         catch (Exception e)
         {
@@ -284,27 +386,26 @@ public sealed partial class MainWindowViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(CanPlayTwoPlayers))]
     private async Task PlayTwoPlayersAsync()
     {
-        if (Game.SelectedInstall?.Install is not { } game) return;
+        if (Game.SelectedInstall?.Install is not { } game || AttachToRunningGames()) return;
         HasPlayError = false;
-        _profile.EnsureCreated(seedFromUserDir: PlatformServices.Current.GetShadPs4UserDir());
-        var profile = EmulatorProfile.ForPlayer(SecondPlayer);
+        IsGameRunning = true;
+        IsSecondPlayerRunning = true;
         try
         {
+            _profile.EnsureCreated(seedFromUserDir: PlatformServices.Current.GetShadPs4UserDir());
+            var profile = EmulatorProfile.ForPlayer(SecondPlayer);
             await Task.Run(() => profile.EnsureCopiedFrom(_profile));
+            var first = RunGameAsync(game, _profile, player: 1, withoutMod: false, half: 0);
+            await Task.Delay(TimeSpan.FromSeconds(3)); // one at a time
+            if (!first.IsCompleted)
+                await Task.WhenAll(first, RunGameAsync(game, profile, SecondPlayer, withoutMod: false, half: 1));
+            else
+                await first;
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             PlayStatus.Set("Play.StartFailed", FriendlyErrors.Describe(e));
             HasPlayError = true;
-            return;
-        }
-        IsGameRunning = true;
-        IsSecondPlayerRunning = true;
-        try
-        {
-            var first = RunGameAsync(game, _profile, player: 1, withoutMod: false, half: 0);
-            await Task.Delay(TimeSpan.FromSeconds(3)); // one at a time
-            await Task.WhenAll(first, RunGameAsync(game, profile, SecondPlayer, withoutMod: false, half: 1));
         }
         finally
         {
@@ -459,6 +560,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     public async Task InitializeAsync()
     {
+        AttachToRunningGames();
         RefreshEmulator();
         // No network here: the patch files come only when Update is pressed on the Patches page. The new version check
         // (a release tag, once a day, unless turned off) runs on its own.

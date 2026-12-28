@@ -133,7 +133,10 @@ public sealed class EmulatorProfile(string root)
     /// <summary>Sets a boolean in the section of config.json that already has it (sections differ between versions), else adds it to <paramref name="section"/>.</summary>
     public void SetConfigValue(string section, string key, bool value) => EditConfig(root => SetConfig(root, section, key, value));
 
-    /// <summary>Turns on shadPS4's static patching of the game's code: the 0.18 WindowsGuestRedZoneProtection key if present, else General.redzone_patches (0.19 to 0.21).</summary>
+    internal void SetExtraDirectMemory(int mib) =>
+        EditConfig(root => SetConfig(root, "General", "extra_dmem_in_mbytes", mib));
+
+    /// <summary>Turns on shadPS4's static patching with the 0.18 legacy key or General.redzone_patches (0.19+).</summary>
     public void UseStaticPatching() => EditConfig(root =>
     {
         const string Mode = "windows_guest_red_zone_protection_mode", Static = "StaticPatching";
@@ -150,11 +153,15 @@ public sealed class EmulatorProfile(string root)
     public void KeepShadNetOff() => EditConfig(root => SetConfig(root, "Network", "shad_net_enabled", false));
 
     /// <summary>
-    /// With the mod the trophies' toasts are Hunters' Accord's own, so shadPS4's trophy popup (General.trophy_popup_disabled)
-    /// stays off: its ImGui popup, refilled from the game's trophy thread while shadPS4:Main draws it, asserted
-    /// (imgui.h:2358, i &lt; Size) on 0.20 when the game awarded a trophy again.
+    /// Hunters' Accord shows its own trophy toasts. Since 0.22 the emulator shares one switch
+    /// for trophy and system popups. Write both keys so fresh profiles and version changes
+    /// work before the emulator has rewritten its configuration.
     /// </summary>
-    public void KeepTrophyPopupOff() => EditConfig(root => SetConfig(root, "General", "trophy_popup_disabled", true));
+    public void KeepTrophyPopupOff() => EditConfig(root =>
+    {
+        SetConfig(root, "General", "trophy_popup_disabled", true);
+        SetConfig(root, "General", "notification_popup_disabled", true);
+    });
 
     public void SetConsoleLanguage(int languageId)
     {

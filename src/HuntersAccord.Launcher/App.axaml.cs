@@ -26,6 +26,14 @@ public partial class App : Application
             var vm = new MainWindowViewModel(settings, new AvaloniaStorageService(window));
             window.DataContext = vm;
             desktop.MainWindow = window;
+            vm.GameStarted += window.AfterGameStart;
+            vm.GamesExited += window.RestoreFromTray;
+            if (Program.Reopen is { } signal)
+            {
+                var watch = ThreadPool.RegisterWaitForSingleObject(signal,
+                    (_, _) => Avalonia.Threading.Dispatcher.UIThread.Post(window.ShowLauncher), null, Timeout.Infinite, false);
+                desktop.Exit += (_, _) => watch.Unregister(null);
+            }
             _ = vm.InitializeAsync();
         }
         base.OnFrameworkInitializationCompleted();

@@ -4,15 +4,18 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
+using Avalonia.Threading;
+using HuntersAccord.Core.Settings;
+using HuntersAccord.Launcher.Localization;
 using HuntersAccord.Launcher.ViewModels;
 
 namespace HuntersAccord.Launcher.Views;
 
-/// <summary>The launcher's only window: tabs Play · Patches · Trophies · Settings in the title bar, one page under it.</summary>
+/// <summary>The launcher's only window, with one page per title bar tab.</summary>
 public partial class MainWindow : Window
 {
     private const double SceneWidth = 900, SceneHeight = 560;
-    private const int PlayTab = 0, PatchesTab = 1, TrophiesTab = 2, SettingsTab = 3;
+    private const int PlayTab = 0, PatchesTab = 1, TrophiesTab = 2, SettingsTab = 3, LogsTab = 4;
 
     /// <summary>Narrower than this, the pages take the 720x480 layout (labels over controls, a narrower column).</summary>
     private const double NarrowBelow = 800;
@@ -34,6 +37,79 @@ public partial class MainWindow : Window
     }
 
     private MainWindowViewModel? ViewModel => DataContext as MainWindowViewModel;
+
+    private TrayIcon? _tray;
+
+    internal void AfterGameStart(LauncherAction action)
+    {
+        if (action == LauncherAction.Close)
+        {
+            Close();
+            return;
+        }
+        if (action == LauncherAction.MinimizeToTray) MinimizeToTray();
+    }
+
+    private bool UseTray => ViewModel is { IsGameRunning: true, SelectedLauncherAction.Value: LauncherAction.MinimizeToTray };
+
+    private void MinimizeToTray()
+    {
+        if (_tray is not null) return;
+        if (!OperatingSystem.IsWindows())
+        {
+            WindowState = WindowState.Minimized;
+            return;
+        }
+
+        var show = new NativeMenuItem(Localizer.Instance["Tray.Show"]);
+        var exit = new NativeMenuItem(Localizer.Instance["Tray.Exit"]);
+        show.Click += (_, _) => ShowLauncher();
+        exit.Click += (_, _) => Close();
+        _tray = new TrayIcon
+        {
+            Icon = Icon,
+            ToolTipText = Title,
+            Menu = new NativeMenu { Items = { show, exit } },
+            IsVisible = true,
+        };
+        _tray.Clicked += (_, _) => ShowLauncher();
+        Hide();
+    }
+
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property == IsVisibleProperty || change.Property == WindowStateProperty) UpdateLogActivity();
+        // Windows can also minimize the launcher from the taskbar. Let that transition finish before hiding it.
+        if (change.Property == WindowStateProperty && OperatingSystem.IsWindows() && WindowState == WindowState.Minimized && UseTray)
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (IsVisible && WindowState == WindowState.Minimized && UseTray) MinimizeToTray();
+            });
+    }
+
+    internal void RestoreFromTray()
+    {
+        if (Tabs.SelectedIndex == LogsTab && ViewModel?.Logs.Available != true) Tabs.SelectedIndex = PlayTab;
+        if (_tray is not null) ShowLauncher();
+    }
+
+    internal void ShowLauncher()
+    {
+        if (!IsVisible) Show();
+        if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
+        Activate();
+        _tray?.Dispose();
+        _tray = null;
+    }
+
+    protected override void OnClosed(EventArgs e)
+    {
+        ViewModel?.Logs.SetActive(false);
+        _tray?.Dispose();
+        _tray = null;
+        base.OnClosed(e);
+    }
 
     public void ShowPatches() => Tabs.SelectedIndex = PatchesTab;
 
@@ -61,7 +137,12 @@ public partial class MainWindow : Window
         Show(PatchesView, tab == PatchesTab);
         Show(TrophiesView, tab == TrophiesTab);
         Show(SettingsView, tab == SettingsTab);
+        Show(LogsView, tab == LogsTab);
+        UpdateLogActivity();
     }
+
+    private void UpdateLogActivity() =>
+        ViewModel?.Logs.SetActive(IsVisible && WindowState != WindowState.Minimized && Tabs.SelectedIndex == LogsTab);
 
     private static void Show(Control page, bool visible)
     {
@@ -108,7 +189,11 @@ public partial class MainWindow : Window
         if (e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) BeginMoveDrag(e);
     }
 
-    private void OnMinimize(object? sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
+    private void OnMinimize(object? sender, RoutedEventArgs e)
+    {
+        if (UseTray) MinimizeToTray();
+        else WindowState = WindowState.Minimized;
+    }
 
     private void OnCloseWindow(object? sender, RoutedEventArgs e) => Close();
 }

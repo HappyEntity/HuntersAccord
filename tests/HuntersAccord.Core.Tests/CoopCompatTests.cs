@@ -1,3 +1,4 @@
+using System.Reflection;
 using HuntersAccord.Core;
 
 namespace HuntersAccord.Core.Tests;
@@ -10,7 +11,10 @@ public class CoopCompatTests
     public void The_build_has_a_number_and_a_version()
     {
         Assert.True(CoopCompat.Number > CoopCompat.Unknown);
-        Assert.Matches(@"^\d+\.\d+\.\d+$", CoopCompat.ModVersion);
+        var build = typeof(CoopCompatTests).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion;
+        Assert.Equal(build.Split('+')[0], CoopCompat.ModVersion);
+        Assert.Equal(CoopCompat.ModVersion, CoopCompat.CleanVersion(CoopCompat.ModVersion));
+        Assert.Matches(@"^\d+\.\d+\.\d+(-[\w.-]+)?$", CoopCompat.ModVersion);
     }
 
     [Fact]
@@ -22,6 +26,16 @@ public class CoopCompatTests
         Assert.False(CoopCompat.Compatible(1, CoopCompat.Unknown));
         Assert.False(CoopCompat.Compatible(CoopCompat.Unknown, CoopCompat.Unknown));
     }
+
+    [Theory]
+    [InlineData(true, true, true)]
+    [InlineData(false, false, true)]
+    [InlineData(true, false, false)]
+    [InlineData(false, true, false)]
+    [InlineData(true, null, false)]
+    [InlineData(false, null, false)]
+    public void Mirror_patch_state_must_be_known_and_match(bool mine, bool? theirs, bool compatible) =>
+        Assert.Equal(compatible, CoopCompat.MirrorMatches(mine, theirs));
 
     [Fact]
     public void The_higher_number_is_the_newer_mod_and_none_the_oldest()

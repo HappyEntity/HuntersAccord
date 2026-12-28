@@ -6,6 +6,34 @@
              x:Class="HuntersAccord.Launcher.Views.SettingsPage"
              x:DataType="vm:MainWindowViewModel">
   <UserControl.Styles>
+    <Style Selector="ListBox.party ListBoxItem">
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border Name="Choice" Width="52" Height="33" Background="{StaticResource Stone200Brush}"
+                  BorderBrush="{StaticResource LineControlBrush}" BorderThickness="1">
+            <ContentPresenter Content="{TemplateBinding Content}" HorizontalContentAlignment="Center"
+                              VerticalContentAlignment="Center" FontFamily="{StaticResource FontText}" FontSize="16"
+                              Foreground="{StaticResource Bone100Brush}" />
+          </Border>
+        </ControlTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="ListBox.party ListBoxItem:pointerover /template/ Border#Choice">
+      <Setter Property="Background" Value="{StaticResource Stone400Brush}" />
+      <Setter Property="BorderBrush" Value="{StaticResource Gold300Brush}" />
+    </Style>
+    <Style Selector="ListBox.party ListBoxItem:selected /template/ Border#Choice">
+      <Setter Property="Background" Value="{StaticResource Blood700Brush}" />
+      <Setter Property="BorderBrush" Value="{StaticResource Gold500Brush}" />
+    </Style>
+    <Style Selector="ListBox.party ListBoxItem:focus-visible /template/ Border#Choice">
+      <Setter Property="BorderBrush" Value="{StaticResource Gold300Brush}" />
+      <Setter Property="BorderThickness" Value="2" />
+    </Style>
+    <Style Selector="ListBox.party:disabled">
+      <Setter Property="Opacity" Value="0.55" />
+    </Style>
     <Style Selector="views|FieldPanel > ComboBox">
       <Setter Property="Grid.Column" Value="2" />
       <Setter Property="HorizontalAlignment" Value="Stretch" />
@@ -256,7 +284,7 @@
 
   <Grid ColumnDefinitions="Auto,*" RowDefinitions="*,Auto">
     <TabControl Name="Sections" Classes="rail" Grid.ColumnSpan="2">
-      <!-- General: language, launch, files (v9: grouped; the bug report moved to About) -->
+      <!-- General: language, co-op, launch, files -->
       <TabItem Header="{loc:Tr Settings.General}">
         <ScrollViewer>
           <StackPanel Classes="page">
@@ -286,9 +314,42 @@
             </views:FieldPanel>
 
             <Grid Classes="sechead" ColumnDefinitions="Auto,*,Auto">
+              <TextBlock Classes="section" Text="{loc:Tr Settings.Section.Coop}" />
+              <Rectangle Margin="12,0,0,0" />
+            </Grid>
+            <views:FieldPanel>
+              <TextBlock Classes="flabel" Text="{loc:Tr Settings.HostPlayerLimit}" />
+              <ListBox Classes="party" ItemsSource="{Binding PartySizes}" SelectionMode="AlwaysSelected"
+                       SelectedItem="{Binding HostPlayerLimit, Mode=TwoWay}" IsEnabled="{Binding !IsGameRunning}"
+                       AutomationProperties.Name="{loc:Tr Settings.HostPlayerLimit}" HorizontalAlignment="Left"
+                       Background="Transparent" BorderThickness="0" Padding="0"
+                       ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Disabled">
+                <ListBox.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <StackPanel Orientation="Horizontal" Spacing="6" />
+                  </ItemsPanelTemplate>
+                </ListBox.ItemsPanel>
+              </ListBox>
+              <TextBlock Classes="hint" Text="{loc:Tr Settings.HostPlayerLimitHelp}" />
+              <TextBlock Classes="hint" Foreground="{StaticResource WarnBrush}" IsVisible="{Binding IsFivePlayerRoom}"
+                         Text="{loc:Tr Settings.FivePlayerWarning}" />
+            </views:FieldPanel>
+
+            <Grid Classes="sechead" ColumnDefinitions="Auto,*,Auto">
               <TextBlock Classes="section" Text="{loc:Tr Settings.Section.Launch}" />
               <Rectangle Margin="12,0,0,0" />
             </Grid>
+            <views:FieldPanel>
+              <TextBlock Classes="flabel" Text="{loc:Tr Settings.AfterGameStart}" />
+              <ComboBox ItemsSource="{Binding LauncherActions}" SelectedItem="{Binding SelectedLauncherAction}"
+                        AutomationProperties.Name="{loc:Tr Settings.AfterGameStart}">
+                <ComboBox.ItemTemplate>
+                  <DataTemplate x:DataType="vm:LauncherActionOption">
+                    <TextBlock Text="{Binding Label.Text}" />
+                  </DataTemplate>
+                </ComboBox.ItemTemplate>
+              </ComboBox>
+            </views:FieldPanel>
             <CheckBox IsChecked="{Binding LaunchWithoutMod}">
               <StackPanel>
                 <TextBlock Classes="label" Text="{loc:Tr Play.WithoutMod}" />
@@ -619,6 +680,20 @@
           <ScrollViewer DataContext="{Binding Controls}">
             <StackPanel Classes="page" x:DataType="vm:ControlsViewModel">
               <TextBlock Classes="section lg" Text="{loc:Tr Controls.Gamepad}" />
+
+              <StackPanel IsVisible="{Binding CanSelectInputMode}" Spacing="4">
+                <views:FieldPanel>
+                  <TextBlock Classes="flabel" Text="{loc:Tr Controls.InputMode}" />
+                  <ComboBox ItemsSource="{Binding InputModes}" SelectedItem="{Binding SelectedInputMode, Mode=TwoWay}">
+                    <ComboBox.ItemTemplate>
+                      <DataTemplate x:DataType="vm:InputModeChoice">
+                        <TextBlock Text="{Binding Label.Text}" />
+                      </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                  </ComboBox>
+                </views:FieldPanel>
+                <TextBlock Classes="desc" TextWrapping="Wrap" Text="{loc:Tr Controls.InputModeTip}" />
+              </StackPanel>
 
               <Grid Classes="sechead" ColumnDefinitions="Auto,*,Auto">
                 <TextBlock Classes="section" Text="{loc:Tr Controls.Buttons}" />

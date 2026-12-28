@@ -74,6 +74,7 @@ public sealed partial class PadButtonRow(ControlsViewModel owner, string output,
 public sealed record PadButtonGroup(LocText Title, IReadOnlyList<PadButtonRow> Rows);
 
 public sealed record StickChoice(bool IsRight, LocText Label);
+public sealed record InputModeChoice(GamepadInputMode Mode, LocText Label);
 
 public sealed partial class LightSwatch(string key, string color) : ObservableObject
 {
@@ -96,6 +97,7 @@ public sealed partial class ControlsViewModel : ObservableObject
     public ControlsViewModel(LauncherSettings settings)
     {
         _settings = settings;
+        _selectedInputMode = InputModes.FirstOrDefault(choice => choice.Mode == Pad.InputMode) ?? InputModes[0];
         Choices =
         [
             .. PadButtons.Inputs.Select(i => new PadInputChoice(i.Input, PadGlyph.For(i.Input), new LocText($"Controls.Pad.{i.Input}"), i.Xbox)),
@@ -120,6 +122,28 @@ public sealed partial class ControlsViewModel : ObservableObject
 
 
     private readonly List<PadButtonRow> _rows;
+
+    public bool CanSelectInputMode => OperatingSystem.IsWindows();
+
+    public IReadOnlyList<InputModeChoice> InputModes { get; } =
+    [
+        new(GamepadInputMode.Automatic, new LocText("Controls.InputAutomatic")),
+        new(GamepadInputMode.HidApi, new LocText("Controls.InputHidApi")),
+        new(GamepadInputMode.XInput, new LocText("Controls.InputXInput")),
+        new(GamepadInputMode.GameInput, new LocText("Controls.InputGameInput")),
+    ];
+
+    private InputModeChoice _selectedInputMode;
+    public InputModeChoice SelectedInputMode
+    {
+        get => _selectedInputMode;
+        set
+        {
+            if (value is null || !SetProperty(ref _selectedInputMode, value)) return;
+            Pad.InputMode = value.Mode;
+            Save();
+        }
+    }
 
     public IReadOnlyList<PadInputChoice> Choices { get; }
 

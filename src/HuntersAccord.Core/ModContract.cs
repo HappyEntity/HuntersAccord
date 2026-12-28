@@ -5,12 +5,14 @@ namespace HuntersAccord.Core;
 /// <summary>What the launcher gives the mod when it starts the game (environment variables), and where the game's mods folder is.</summary>
 public static class ModContract
 {
-    /// <summary>Default port of the co-op session directory on localhost (served by the mod library in the launcher).</summary>
+    /// <summary>Default port of the co-op session directory on localhost.</summary>
     public const int DirectoryPort = 18670;
 
     public const string DirectoryAddressVariable = "HA_SESSION_DIRECTORY";
 
     public const string PlayerVariable = "HA_PLAYER";
+    public const string DirectImeVariable = "HA_DIRECT_IME";
+    public const string SplitDirectMemoryVariable = "HA_SPLIT_DMEM";
 
     /// <summary>Environment variable that moves the local directory to another port.</summary>
     public const string DirectoryPortVariable = "HA_SESSION_PORT";

@@ -1,12 +1,112 @@
 using System.Text.Json.Nodes;
 using HuntersAccord.Core.Emulator;
+using HuntersAccord.Core.Game;
 using HuntersAccord.Core.Settings;
 
 namespace HuntersAccord.Core.Tests;
 
 public sealed class EmulatorProfileTests : IDisposable
 {
+    [Theory]
+    [InlineData("v.0.22.0", true)]
+    [InlineData("v.0.22.1-preview", true)]
+    [InlineData("v.0.21.0", false)]
+    [InlineData(null, false)]
+    public void Launcher_and_mod_agree_on_native_keyboard_focus(string? tag, bool native)
+    {
+        Directory.CreateDirectory(_temp);
+        var emulator = Path.Combine(_temp, "shadPS4.exe");
+        File.WriteAllText(emulator, "");
+        if (tag is not null) File.WriteAllText(Path.Combine(_temp, ".ha-release"), tag);
+        var game = new GameInstall(_temp, "01.09", null, null);
+        File.WriteAllText(game.EbootPath, "");
+        var profile = new EmulatorProfile(Path.Combine(_temp, "profile"));
+        Directory.CreateDirectory(profile.UserDir);
+        File.WriteAllText(profile.ConfigFile, """{"Input":{"ime_direct_input":false}}""");
+        var start = GameLauncher.CreateStartInfo(emulator, game, profile, _temp);
+        var config = JsonNode.Parse(File.ReadAllText(profile.ConfigFile))!;
+        Assert.Equal(native, (bool)config["Input"]!["ime_direct_input"]!);
+        Assert.Equal(native ? "1" : "0", start.Environment[ModContract.DirectImeVariable]);
+    }
+
     private readonly string _temp = Directory.CreateTempSubdirectory("ha-profile-").FullName;
+
+    [Fact]
+    public void Existing_settings_keep_the_launcher_open_after_start()
+    {
+        var path = Path.Combine(_temp, "settings.json");
+        File.WriteAllText(path, """{"Language":"ru","HideEmulatorConsole":false}""");
+        var settings = SettingsStore.Load(path);
+        Assert.Equal(LauncherAction.KeepOpen, settings.AfterGameStart);
+        foreach (var action in Enum.GetValues<LauncherAction>())
+        {
+            settings.AfterGameStart = action;
+            SettingsStore.Save(settings, path);
+            var restored = SettingsStore.Load(path);
+            Assert.Equal(action, restored.AfterGameStart);
+            Assert.Equal("ru", restored.Language);
+            Assert.False(restored.HideEmulatorConsole);
+        }
+    }
+
+    [Theory]
+    [InlineData(GamepadInputMode.HidApi, "SDL_JOYSTICK_HIDAPI")]
+    [InlineData(GamepadInputMode.XInput, "SDL_XINPUT_ENABLED")]
+    [InlineData(GamepadInputMode.GameInput, "SDL_JOYSTICK_GAMEINPUT")]
+    public void Gamepad_mode_round_trips_and_only_changes_the_selected_launch(GamepadInputMode mode, string enabled)
+    {
+        var path = Path.Combine(_temp, "settings.json");
+        File.WriteAllText(path, """{"Gamepad":{"SwapSticks":true}}""");
+        var settings = SettingsStore.Load(path);
+        Assert.Equal(GamepadInputMode.Automatic, settings.Gamepad.InputMode);
+        settings.Gamepad.InputMode = mode;
+        SettingsStore.Save(settings, path);
+        var pad = SettingsStore.Load(path).Gamepad;
+        Assert.Equal(mode, pad.InputMode);
+        Assert.True(pad.SwapSticks);
+
+        var game = new GameInstall(_temp, "01.09", null, null);
+        File.WriteAllText(game.EbootPath, "");
+        var emulator = Path.Combine(_temp, "shadPS4.exe");
+        File.WriteAllText(emulator, "");
+        var profile = new EmulatorProfile(Path.Combine(_temp, "profile"));
+        Directory.CreateDirectory(profile.UserDir);
+        File.WriteAllText(profile.ConfigFile, "{}");
+        string[] keys = ["SDL_JOYSTICK_HIDAPI", "SDL_XINPUT_ENABLED", "SDL_JOYSTICK_GAMEINPUT",
+            "SDL_JOYSTICK_DIRECTINPUT", "SDL_JOYSTICK_RAWINPUT", "SDL_JOYSTICK_WGI"];
+        var inherited = keys.ToDictionary(k => k, k => Environment.GetEnvironmentVariable(k));
+        var manual = GameLauncher.CreateStartInfo(emulator, game, profile, null, inputMode: pad.InputMode);
+        var automatic = GameLauncher.CreateStartInfo(emulator, game, profile, null);
+        foreach (var key in keys)
+        {
+            var expected = OperatingSystem.IsWindows() ? (key == enabled ? "1" : "0") : inherited[key];
+            Assert.Equal(expected, manual.Environment.TryGetValue(key, out var value) ? value : null);
+            Assert.Equal(inherited[key], automatic.Environment.TryGetValue(key, out value) ? value : null);
+            Assert.Equal(inherited[key], Environment.GetEnvironmentVariable(key));
+        }
+    }
+
+    [Theory]
+    [InlineData("v.0.22.0", 3840, 2160, 5184, "1")]
+    [InlineData("v.0.22.0", 2560, 1440, 3904, "1")]
+    [InlineData("v.0.22.0", 2560, 1080, 448, "0")]
+    [InlineData("v.0.22.0", 1920, 1080, 0, "0")]
+    [InlineData("v.0.21.0", 3840, 2160, 1984, "0")]
+    public void Expanded_direct_memory_matches_the_games_allocation_guard(string tag, int width, int height, int mib, string split)
+    {
+        var emulator = Path.Combine(_temp, "shadPS4.exe");
+        File.WriteAllText(emulator, "");
+        File.WriteAllText(Path.Combine(_temp, ".ha-release"), tag);
+        var game = new GameInstall(_temp, "01.09", null, null);
+        File.WriteAllText(game.EbootPath, "");
+        var profile = new EmulatorProfile(Path.Combine(_temp, "profile"));
+        Directory.CreateDirectory(profile.UserDir);
+        File.WriteAllText(profile.ConfigFile, """{"General":{"extra_dmem_in_mbytes":5184}}""");
+        var start = GameLauncher.CreateStartInfo(emulator, game, profile, _temp, resolution: new(width, height));
+        var config = JsonNode.Parse(File.ReadAllText(profile.ConfigFile))!;
+        Assert.Equal(mib, (int)config["General"]!["extra_dmem_in_mbytes"]!);
+        Assert.Equal(split, start.Environment[ModContract.SplitDirectMemoryVariable]);
+    }
 
     [Fact]
     public void Seeding_copies_settings_but_isolates_saves()
@@ -83,6 +183,8 @@ public sealed class EmulatorProfileTests : IDisposable
 
     [Theory]
     [InlineData("""{ "General": { "trophy_popup_disabled": false, "show_fps_counter": true } }""")] // 0.19, 0.20
+    [InlineData("""{ "General": { "notification_popup_disabled": false } }""")] // 0.22
+    [InlineData("""{ "General": { "trophy_popup_disabled": true, "notification_popup_disabled": false } }""")]
     [InlineData("{}")]                                                                               // none yet
     public void The_trophy_popup_is_kept_off(string json)
     {
@@ -94,6 +196,7 @@ public sealed class EmulatorProfileTests : IDisposable
 
         var config = JsonNode.Parse(File.ReadAllText(profile.ConfigFile))!.AsObject();
         Assert.True((bool)config["General"]!["trophy_popup_disabled"]!);
+        Assert.True((bool)config["General"]!["notification_popup_disabled"]!);
         Assert.Single(config, s => s.Value is JsonObject o && o.ContainsKey("trophy_popup_disabled"));
     }
 

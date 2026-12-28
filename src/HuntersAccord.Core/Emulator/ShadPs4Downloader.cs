@@ -16,11 +16,20 @@ public sealed class ShadPs4Downloader(HttpClient http)
     public const string RepositoryHost = "github.com/" + Repository;
 
     /// <summary>The build the guest-code hooks are verified against.</summary>
-    public const string PinnedTag = "v.0.21.0";
+    public const string PinnedTag = "v.0.22.0";
 
     private const string MarkerFile = ".ha-release";
 
     private static string MarkerOf(string dir) => Path.Combine(dir, MarkerFile);
+
+    internal static Version? InstalledVersion(string executable)
+    {
+        // Windows release archives put shadPS4.exe next to the launcher marker.
+        var marker = MarkerOf(Path.GetDirectoryName(executable) ?? "");
+        if (!File.Exists(marker)) return null;
+        var tag = File.ReadAllText(marker).Trim().TrimStart('v', '.');
+        return Version.TryParse(tag.Split('-')[0], out var version) ? version : null;
+    }
 
     public static HttpClient CreateHttpClient()
     {

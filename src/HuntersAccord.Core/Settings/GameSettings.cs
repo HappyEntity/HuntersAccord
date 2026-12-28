@@ -159,6 +159,18 @@ public sealed class GameSettings
     /// <summary>In co-op, each player's tag shows the round trip to that player. Set only in the game's Network screen.</summary>
     public bool PingOverPlayers { get; set; } = true;
 
+    private const int DefaultHostPlayerLimit = 4;
+
+    /// <summary>Allow hunters to wound each other in worlds this profile hosts.</summary>
+    public bool FriendlyFire { get; set; }
+
+    /// <summary>Players including the host. A saved choice takes precedence over the default.</summary>
+    public int HostPlayerLimit
+    {
+        get;
+        set => field = value is >= 2 and <= CoopCompat.MaxPlayers ? value : DefaultHostPlayerLimit;
+    } = DefaultHostPlayerLimit;
+
     /// <summary>Co-op enemy scaling: more HP and damage for each hunter beyond the first; the host's settings count.</summary>
     public bool CoopScaling { get; set; } = true;
 
